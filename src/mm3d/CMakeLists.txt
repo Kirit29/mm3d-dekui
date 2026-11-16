@@ -146,6 +146,11 @@ add_test(NAME mm3d_camera_midpoint COMMAND mm3d_camera_midpoint_tests)
 # Fails when two game hooks share an SVC number (see hook_svc_tests.cpp).
 add_executable(mm3d_hook_svc_tests hook_svc_tests.cpp)
 target_include_directories(mm3d_hook_svc_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+if(NOT MSVC)
+    # Includes every hook header; their legacy one-line formatting trips these
+    # warnings, which -Werror would otherwise turn into a build failure.
+    target_compile_options(mm3d_hook_svc_tests PRIVATE -Wno-misleading-indentation -Wno-parentheses)
+endif()
 add_test(NAME mm3d_hook_svc COMMAND mm3d_hook_svc_tests)
 
 add_executable(mm3d_stick_controls_tests ../../tools/mm3d/stick_controls_check.cpp)
