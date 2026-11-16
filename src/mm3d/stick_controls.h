@@ -25,7 +25,8 @@ inline void Publish(U32 buttons) {
     const U32 old=host_buttons.exchange(buttons);
     host_pressed.fetch_or(buttons&~old);
 }
-constexpr U32 PadPC=0x7cfbc0,PadWord=0xe1c520b0,PadSVC=0xfffc85;
+// 0xfffc85 belongs to BottleHealing (fairy revival heal); see hook_svc_tests.cpp.
+constexpr U32 PadPC=0x7cfbc0,PadWord=0xe1c520b0,PadSVC=0xfffc87;
 constexpr U32 MapPC=MinimapShortcut::RoutePC,MapWord=MinimapShortcut::RouteWord,MapSVC=0xfffc86;
 constexpr U32 State=0x72a000,Scratch=0x7f80fc;
 inline U32 Instruction(U32 pc,U32 word) {
