@@ -31,4 +31,6 @@ inline bool SupportedLanguage(int value) {
 }
 inline std::atomic<bool> fullscreen_shortcut{false}, textures_shortcut{false};
 inline std::atomic<bool> controls{false}, fullscreen{false}, quit{false}, about{false};
+// F1 "Select game file": the frontend opens a picker; used on next launch.
+inline std::atomic<bool> select_game{false};
 }

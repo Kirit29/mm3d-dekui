@@ -36,6 +36,7 @@
 #include "mm3d/classic_saving.h"
 #include "mm3d/ocarina_input.h"
 #include "mm3d/file_select_input.h"
+#include "mm3d/menu_controller.h"
 #endif
 
 SERVICE_CONSTRUCT_IMPL(Service::HID::Module)
@@ -189,6 +190,16 @@ void Module::UpdatePadCallback(std::uintptr_t user_data, s64 cycles_late) {
     };
     const auto filter_menu_input=[&](s16& x,s16& y) {
         using namespace MM3D;
+#ifdef ENABLE_MM3D_GAME_FOLDER
+        // The F1 menu takes controller input; the game sees nothing. This runs
+        // before the pause quit prompt, so Start+Select cannot also open it.
+        static MenuController::Gate menu_gate;
+        const bool menu_open=overlay_visible.load();
+        state.hex=menu_gate.Filter(state.hex,menu_open);
+        if(menu_open){x=0;y=0;}
+#else
+        constexpr bool menu_open=false;
+#endif
         const auto page = NativeMenuRate::scene.load();
         if (page == NativeMenuRate::Scene::PressStart && PauseQuit::prompt.Snapshot().phase == PauseQuit::Phase::Black &&
             NativeMenuRate::Current(system.Memory()) == page)
@@ -204,7 +215,7 @@ void Module::UpdatePadCallback(std::uintptr_t user_data, s64 cycles_late) {
         const bool captured = PauseQuit::prompt.Pad(on_page, overlay_visible.load(), state.hex, x, y);
         const auto clicks = (stick_clicks[0]->GetStatus()?StickControls::Left:0u) |
                             (stick_clicks[1]->GetStatus()?StickControls::Right:0u);
-        StickControls::Publish(PauseQuit::prompt.Filter(PauseQuit::Input::StickClicks, clicks!=0) ? 0u : clicks);
+        StickControls::Publish(menu_open || PauseQuit::prompt.Filter(PauseQuit::Input::StickClicks, clicks!=0) ? 0u : clicks);
         if (captured) {
             state.hex = 0;
             x = y = 0;

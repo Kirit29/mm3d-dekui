@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSaveFile>
 #include <QtEndian>
 
 namespace MM3D::GameFolder {
@@ -101,7 +102,45 @@ inline QString FindRom(const QString& root) {
     const auto legacy=root+QStringLiteral("/game/mm3d.cci");
     return QFileInfo(legacy).isFile()?legacy:QString{};
 }
-inline QString Rom() { return selected_rom.isEmpty() ? FindRom(Root()) : selected_rom; }
+// A game chosen with "Select game file" is remembered in the portable user
+// folder, so it survives updates the same way saves do. RecompLauncher picks
+// the game itself (--game), so a remembered choice applies only to portable use.
+inline QString SelectionFile(const QString& root) { return root + QStringLiteral("/user/game-location.txt"); }
+inline bool CanSelectGame() { return !LauncherManaged(); }
+inline QString SelectedRom(const QString& root) {
+    QFile file(SelectionFile(root));
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
+    const auto path = QString::fromUtf8(file.readAll()).trimmed();
+    return !path.isEmpty() && QFileInfo(path).isFile() ? QFileInfo(path).absoluteFilePath() : QString{};
+}
+// A remembered selection takes priority over the game beside the app, and a
+// missing file falls back to the usual discovery.
+inline QString FindGame(const QString& root) {
+    const auto selected = SelectedRom(root);
+    return selected.isEmpty() ? FindRom(root) : selected;
+}
+inline QString Rom() {
+    if (!selected_rom.isEmpty()) return selected_rom;
+    return CanSelectGame() ? FindGame(Root()) : FindRom(Root());
+}
+// Quick container check for a picked file; VerifyCartridge checks the full dump.
+inline QString CheckGameFile(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return QStringLiteral("Could not open the selected file.");
+    const auto header = file.read(512);
+    if (header.size() != 512 || header.mid(0x100, 4) != "NCSD")
+        return QStringLiteral("This is not a decrypted 3DS game-card dump (.cci or .3ds).");
+    return {};
+}
+inline QString SaveSelectedRom(const QString& root, const QString& path) {
+    if (const auto error = CheckGameFile(path); !error.isEmpty()) return error;
+    if (!QDir().mkpath(root + QStringLiteral("/user"))) return QStringLiteral("Could not create the user folder.");
+    QSaveFile file(SelectionFile(root));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text) ||
+        file.write(QFileInfo(path).absoluteFilePath().toUtf8() + "\n") < 0 || !file.commit())
+        return QStringLiteral("Could not save the selected game location.");
+    return {};
+}
 inline QString MissingGameMessage(const QString& root = Root()) {
     const auto candidates = GameFiles(root);
     if (candidates.size() > 1)
