@@ -831,6 +831,8 @@ int main(int argc, char** argv) {
             Require(!MM3D::GameFolder::SaveSelectedRom(root,junk).isEmpty(),"non-NCSD file is rejected");
             Require(MM3D::GameFolder::FindGame(root).isEmpty(),"rejected file is not remembered");
             Require(MM3D::GameFolder::SaveSelectedRom(root,picked).isEmpty(),"game-card dump can be selected");
+            // Setup treats an existing user/ folder as an installed game; never create it before setup.
+            Require(!QFileInfo::exists(QDir(root).filePath("user")),"selecting a game does not create user/");
             Require(MM3D::GameFolder::FindGame(root)==QFileInfo(picked).absoluteFilePath(),"selected game is used from anywhere");
             Require(write(games.filePath("beside.3ds"),true)&&write(games.filePath("other.cci"),true),"games beside app");
             Require(MM3D::GameFolder::FindGame(root)==QFileInfo(picked).absoluteFilePath(),

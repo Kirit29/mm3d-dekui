@@ -102,16 +102,23 @@ inline QString FindRom(const QString& root) {
     const auto legacy=root+QStringLiteral("/game/mm3d.cci");
     return QFileInfo(legacy).isFile()?legacy:QString{};
 }
-// A game chosen with "Select game file" is remembered in the portable user
-// folder, so it survives updates the same way saves do. RecompLauncher picks
-// the game itself (--game), so a remembered choice applies only to portable use.
-inline QString SelectionFile(const QString& root) { return root + QStringLiteral("/user/game-location.txt"); }
+// A game chosen with "Select game file" is remembered beside the app, never in
+// user/: setup treats an existing user/ folder as an installed game and only
+// upgrades it, so creating user/ before first setup breaks setup. RecompLauncher
+// picks the game itself (--game), so a remembered choice applies to portable use.
+inline QString SelectionFile(const QString& root) { return root + QStringLiteral("/game-location.txt"); }
+// Read-only fallback for selections saved by earlier fork builds.
+inline QString LegacySelectionFile(const QString& root) { return root + QStringLiteral("/user/game-location.txt"); }
 inline bool CanSelectGame() { return !LauncherManaged(); }
-inline QString SelectedRom(const QString& root) {
-    QFile file(SelectionFile(root));
+inline QString ReadSelection(const QString& file_path) {
+    QFile file(file_path);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
     const auto path = QString::fromUtf8(file.readAll()).trimmed();
     return !path.isEmpty() && QFileInfo(path).isFile() ? QFileInfo(path).absoluteFilePath() : QString{};
+}
+inline QString SelectedRom(const QString& root) {
+    const auto selected = ReadSelection(SelectionFile(root));
+    return selected.isEmpty() ? ReadSelection(LegacySelectionFile(root)) : selected;
 }
 // A remembered selection takes priority over the game beside the app, and a
 // missing file falls back to the usual discovery.
@@ -134,7 +141,6 @@ inline QString CheckGameFile(const QString& path) {
 }
 inline QString SaveSelectedRom(const QString& root, const QString& path) {
     if (const auto error = CheckGameFile(path); !error.isEmpty()) return error;
-    if (!QDir().mkpath(root + QStringLiteral("/user"))) return QStringLiteral("Could not create the user folder.");
     QSaveFile file(SelectionFile(root));
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text) ||
         file.write(QFileInfo(path).absoluteFilePath().toUtf8() + "\n") < 0 || !file.commit())
