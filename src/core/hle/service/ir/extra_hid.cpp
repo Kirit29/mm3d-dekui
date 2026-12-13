@@ -5,6 +5,9 @@
 #ifdef ENABLE_MM3D_PRESENTATION
 #include "mm3d/pause_quit.h"
 #endif
+#ifdef ENABLE_MM3D_GAME_FOLDER
+#include "mm3d/diagnostics.h"
+#endif
 #include <fmt/ranges.h>
 #include "common/alignment.h"
 #include "common/settings.h"
@@ -298,7 +301,13 @@ void ExtraHID::SendHIDStatus() {
     movie.HandleExtraHidResponse(response);
 
 #ifdef ENABLE_MM3D_PRESENTATION
-    if (MM3D::PauseQuit::prompt.Filter(MM3D::PauseQuit::Input::CirclePadPro,
+#ifdef ENABLE_MM3D_GAME_FOLDER
+    // The F1 menu uses ZL/ZR to switch pages; keep them and the C-stick from the game.
+    const bool menu_open = MM3D::overlay_visible.load();
+#else
+    constexpr bool menu_open = false;
+#endif
+    if (menu_open || MM3D::PauseQuit::prompt.Filter(MM3D::PauseQuit::Input::CirclePadPro,
             !response.buttons.zl_not_held || !response.buttons.zr_not_held ||
             std::abs(int(response.c_stick.c_stick_x)-C_STICK_CENTER)>C_STICK_RADIUS/4 ||
             std::abs(int(response.c_stick.c_stick_y)-C_STICK_CENTER)>C_STICK_RADIUS/4)) {
