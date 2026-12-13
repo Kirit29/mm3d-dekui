@@ -75,19 +75,6 @@ if (BUNDLE_TARGET_EXECUTE)
                 message(FATAL_ERROR "windeployqt failed: ${windeployqt_result}")
             endif()
 
-            # MSYS2's SDL2 is sdl2-compat, which loads SDL3.dll at runtime. It is
-            # not a link-time import, so dependency scanning does not copy it.
-            if (EXISTS "${executable_parent_dir}/SDL2.dll" AND NOT EXISTS "${executable_parent_dir}/SDL3.dll")
-                find_file(sdl3_dll SDL3.dll PATHS ${BUNDLE_LIBRARY_PATHS} "${QT_TARGET_PATH}/bin" ENV PATH
-                          NO_DEFAULT_PATH NO_CACHE)
-                if (sdl3_dll)
-                    message(STATUS "Bundling runtime-loaded ${sdl3_dll}")
-                    symlink_safe_copy("${sdl3_dll}" "${executable_parent_dir}")
-                else()
-                    message(WARNING "SDL3.dll not found; SDL2.dll may be sdl2-compat and fail to load at runtime")
-                endif()
-            endif()
-
             # Remove the FFmpeg multimedia plugin as we don't include FFmpeg.
             # We want to use the Windows media plugin instead, which is also included.
             file(REMOVE "${executable_parent_dir}/plugins/multimedia/ffmpegmediaplugin.dll")
@@ -130,13 +117,11 @@ if (BUNDLE_TARGET_EXECUTE)
             set(extra_linuxdeploy_args --plugin qt)
         endif()
 
-        # Use original Dekui artwork and launcher identity for game-folder builds.
+        set(app_icon "${source_path}/dist/azahar.svg")
         if (MM3D_GAME_FOLDER)
-            set(app_icon "${source_path}/resources/mm3d/dekui.svg")
             set(icon_name "io.github.tgacquin.dekui")
             set(desktop_file "${source_path}/resources/mm3d/dekui.desktop")
         else()
-            set(app_icon "${source_path}/dist/azahar.svg")
             set(icon_name "org.azahar_emu.Azahar")
             set(desktop_file "${source_path}/dist/${executable_name}.desktop")
         endif()
@@ -157,6 +142,12 @@ if (BUNDLE_TARGET_EXECUTE)
             ERROR_VARIABLE linuxdeploy_appdir_error)
         if (NOT linuxdeploy_appdir_result EQUAL "0")
             message(FATAL_ERROR "linuxdeploy failed to create AppDir w/ exit code ${linuxdeploy_appdir_result}:\n${linuxdeploy_appdir_error}")
+        endif()
+
+        if (MM3D_GAME_FOLDER)
+            find_program(dekui_python NAMES python3 REQUIRED)
+            execute_process(COMMAND "${dekui_python}" "${source_path}/tools/mm3d/package_deck.py"
+                --appdir "${appdir_path}" COMMAND_ERROR_IS_FATAL ANY)
         endif()
 
         message(STATUS "Creating AppImage for executable ${executable_path}")

@@ -7,6 +7,12 @@ if (POLICY CMP0071)
     cmake_policy(SET CMP0071 NEW)
 endif()
 
+if (ENABLE_MM3D_PRESENTATION AND NOT ENABLE_MM3D_GAME_FOLDER)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    set_property(SOURCE citra_qt.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+        MM3D_SOURCE_ROOT="${PROJECT_SOURCE_DIR}" MM3D_SETUP_PYTHON="${Python3_EXECUTABLE}")
+endif()
+
 add_library(citra_qt STATIC EXCLUDE_FROM_ALL
     aboutdialog.cpp
     aboutdialog.h
@@ -205,6 +211,32 @@ add_library(citra_qt STATIC EXCLUDE_FROM_ALL
 
 target_include_directories(citra_qt PUBLIC ${CMAKE_BINARY_DIR}/src)
 
+if (ENABLE_MM3D_PRESENTATION)
+    if (APPLE)
+        target_sources(citra_qt PRIVATE util/relative_aim_mouse_mac.mm)
+        target_link_libraries(citra_qt PRIVATE "-framework ApplicationServices")
+    elseif (WIN32)
+        target_sources(citra_qt PRIVATE util/relative_aim_mouse_win.cpp)
+    elseif (UNIX)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(AIM_MOUSE REQUIRED IMPORTED_TARGET x11 xi wayland-client)
+        find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+        target_link_libraries(citra_qt PRIVATE PkgConfig::AIM_MOUSE)
+        target_sources(citra_qt PRIVATE util/relative_aim_mouse_linux.cpp)
+        foreach(protocol pointer-constraints-unstable-v1 relative-pointer-unstable-v1)
+            set(xml "${PROJECT_SOURCE_DIR}/externals/sdl2/SDL/wayland-protocols/${protocol}.xml")
+            foreach(pair "client-header;client-protocol.h" "private-code;protocol.c")
+                list(GET pair 0 mode)
+                list(GET pair 1 suffix)
+                set(output "${CMAKE_CURRENT_BINARY_DIR}/${protocol}-${suffix}")
+                add_custom_command(OUTPUT "${output}" DEPENDS "${xml}"
+                    COMMAND "${WAYLAND_SCANNER}" ${mode} "${xml}" "${output}" VERBATIM)
+                target_sources(citra_qt PRIVATE "${output}")
+            endforeach()
+        endforeach()
+    endif()
+endif()
+
 if (APPLE)
   target_sources(citra_qt PUBLIC
     qt_swizzle.h
@@ -361,5 +393,6 @@ if (ENABLE_WEB_SERVICE)
 endif()
 
 if (CITRA_USE_PRECOMPILED_HEADERS)
-    target_precompile_headers(citra_qt PRIVATE precompiled_headers.h)
+    target_precompile_headers(citra_qt PRIVATE
+        "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${CMAKE_CURRENT_SOURCE_DIR}/precompiled_headers.h>")
 endif()

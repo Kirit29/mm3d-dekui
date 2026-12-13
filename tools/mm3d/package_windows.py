@@ -19,10 +19,6 @@ def package(bundle, output, python_archive):
         raise ValueError('Missing bundled azahar.exe')
     if not (bundle / 'plugins/platforms/qwindows.dll').is_file():
         raise ValueError('Missing Qt Windows platform plugin')
-    sdl2 = bundle / 'SDL2.dll'
-    # sdl2-compat loads SDL3.dll at runtime; without it Dekui cannot start.
-    if sdl2.is_file() and b'SDL3.dll' in sdl2.read_bytes() and not (bundle / 'SDL3.dll').is_file():
-        raise ValueError('SDL2.dll is sdl2-compat but SDL3.dll is not bundled')
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / 'dekui'; root.mkdir()
         shutil.copy2(bundle / 'azahar.exe', root / 'Dekui.exe')
@@ -35,6 +31,7 @@ def package(bundle, output, python_archive):
             if p.is_file() and allowed:
                 target = root / rel; target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(p, target)
+        shutil.copy2(ROOT / 'recomplauncher.json', root / 'recomplauncher.json')
         scripts = root / 'tools/mm3d'; scripts.mkdir(parents=True)
         for name in SCRIPTS:
             shutil.copy2(ROOT / 'tools/mm3d' / name, scripts / name)
@@ -42,6 +39,7 @@ def package(bundle, output, python_archive):
         for name in ('supported-rom.json', 'setup-fingerprints.json', 'layout-migration.json'):
             shutil.copy2(ROOT / 'resources/mm3d' / name, resources / name)
         shutil.copytree(ROOT / 'resources/mm3d/defaults', resources / 'defaults')
+        shutil.copytree(ROOT/'resources/mm3d/text',resources/'text')
         copy_restoration(ROOT, root / 'resources/mm3d/project-restoration')
         shutil.copy2(ROOT / 'resources/mm3d/release-docs/README.md', root / 'README.md')
         for name in ('CHANGELOG.md', 'CREDITS.md', 'KNOWN_ISSUES.md', 'INSTALL.md'):

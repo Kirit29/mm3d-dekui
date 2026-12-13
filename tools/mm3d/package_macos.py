@@ -57,6 +57,7 @@ def package(bundle, output, python_archive):
         info.write_bytes(plistlib.dumps(metadata))
         runtime = app / 'Contents/Resources/runtime'
         install(python_archive, runtime)
+        shutil.copy2(ROOT / 'recomplauncher.json', root / 'recomplauncher.json')
         scripts = root / 'tools/mm3d'; scripts.mkdir(parents=True)
         for name in SCRIPTS:
             shutil.copy2(ROOT / 'tools/mm3d' / name, scripts / name)
@@ -64,6 +65,7 @@ def package(bundle, output, python_archive):
         for name in ('supported-rom.json', 'setup-fingerprints.json', 'layout-migration.json'):
             shutil.copy2(ROOT / 'resources/mm3d' / name, resources / name)
         shutil.copytree(ROOT / 'resources/mm3d/defaults', resources / 'defaults')
+        shutil.copytree(ROOT/'resources/mm3d/text',resources/'text')
         copy_restoration(ROOT, resources / 'project-restoration')
         for name in ('README.md', 'CHANGELOG.md', 'CREDITS.md', 'KNOWN_ISSUES.md', 'INSTALL.md'):
             shutil.copy2(ROOT / 'resources/mm3d/release-docs' / name, root / name)
@@ -73,7 +75,7 @@ def package(bundle, output, python_archive):
             if p.is_file() and p.name.lower().startswith(('license', 'copying', 'copyright')) and p.stat().st_size < 2_000_000:
                 dest = root / 'licenses' / p.relative_to(ROOT / 'externals')
                 dest.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(p, dest)
-        molten = ROOT / 'build-macos/externals/MoltenVK'
+        molten = bundle.resolve().parents[1] / 'externals/MoltenVK'
         for p in molten.glob('*LICENSE*'):
             if p.is_file():
                 dest = root / 'licenses/MoltenVK' / p.name

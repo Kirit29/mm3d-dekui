@@ -1,0 +1,88 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "tgacquin/mm3d-dekui",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your decrypted Majora’s Mask 3D USA or European Rev 1 cartridge dump (.3ds or .cci).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "3ds",
+            "cci"
+          ]
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "Dekui.exe",
+      "Dekui.app/Contents/MacOS/azahar",
+      "Dekui.AppImage",
+      "AppRun"
+    ],
+    "args": [
+      "--game={input:game}"
+    ]
+  },
+  "prepare": {
+    "program": [
+      "Dekui.exe",
+      "Dekui.app/Contents/MacOS/azahar",
+      "Dekui.AppImage",
+      "AppRun"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
+    "label": "Verify the cartridge and prepare DekUI resources",
+    "done": [
+      "{data}/user/setup/ready.json"
+    ]
+  },
+  "saves": [
+    "{data}/user/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00125500/data",
+    "{data}/user/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00125600/data",
+    "{data}/user/config/mm3d-local/pictographs"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}/user/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00125500/data"
+      },
+      {
+        "path": "{data}/user/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00125600/data"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/user/log"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Open save folder",
+      "open": "saves"
+    },
+    {
+      "id": "logs",
+      "label": "Open logs",
+      "open": "logs"
+    }
+  ],
+  "system": {
+    "windows": {
+      "version": "10"
+    },
+    "macos": {
+      "version": "13.4"
+    }
+  }
+}

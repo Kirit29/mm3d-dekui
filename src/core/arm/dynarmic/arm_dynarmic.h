@@ -73,6 +73,9 @@ private:
     std::unique_ptr<Dynarmic::A32::Jit> MakeJit();
 
 #ifdef ENABLE_MM3D_PRESENTATION
+    void UpdateGlyphSnapMode();
+    bool intercept_glyph_snap = false;
+    bool intercept_prompt_sprites = false;
     void UpdateCameraTraceMode();
     bool camera_tracing = false;
     std::map<std::shared_ptr<Memory::PageTable>, std::unique_ptr<Dynarmic::A32::Jit>> camera_other_jits;

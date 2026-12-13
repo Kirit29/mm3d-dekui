@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include <span>
 #include <atomic>
 #include "video_core/rasterizer_cache/framebuffer_base.h"
@@ -137,6 +139,7 @@ public:
     void Finish();
 
     /// Maps an internal staging buffer of the provided size for pixel uploads/downloads
+    std::optional<VideoCore::StagingData> TryUploadStaging(u32 size);
     VideoCore::StagingData FindStaging(u32 size, bool upload);
 
 #ifdef ENABLE_MM3D_PRESENTATION
@@ -161,11 +164,16 @@ public:
     /// Blits a rectangle of src_tex to another rectange of dst_rect
     bool BlitTextures(Surface& surface, Surface& dest, const VideoCore::TextureBlit& blit);
 
+    void BlitSampledColor(Surface& source, Surface& dest, const VideoCore::TextureBlit& blit, bool linear) {
+        blit_helper.BlitSampledColor(source, dest, blit, linear);
+    }
+
     /// Generates mipmaps for all the available levels of the texture
     void GenerateMipmaps(Surface& surface);
 
     /// Returns true if the provided pixel format needs convertion
     bool NeedsConversion(const Surface& surface) const;
+    bool SupportsCustomFormat(VideoCore::CustomPixelFormat format) const;
 
 private:
     /// Clears a partial texture rect using a clear rectangle
@@ -268,6 +276,9 @@ public:
     /// Downloads pixel data to staging from a rectangle region of the surface texture
     void Download(const VideoCore::BufferTextureCopy& download,
                   const VideoCore::StagingData& staging);
+
+    // The caller owns the buffer through submission and completion.
+    void QueueColorDownload(const VideoCore::BufferTextureCopy& download, vk::Buffer buffer);
 
     /// Scales up the surface to match the new resolution scale.
     void ScaleUp(u32 new_scale);

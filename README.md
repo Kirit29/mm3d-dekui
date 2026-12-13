@@ -8,28 +8,33 @@ customizable experience so it could feel fresh for returning players.
 
 A custom fork of Azahar is used as the backing engine.
 
+**Update:** The Ocarina of Time 3D version of this mod has been released! Try it out [here](https://github.com/tgacquin/oot3d-sariaui)
+
 ## Features
 
 - Gear, Masks, Items, and Map accessible all through one screen with item models and descriptions preserved
-- 60fps interpolation with CPU (default) and GPU options; select Original in Graphics for 30fps
-- Full Bomber's Notebook functionality on one screen
+- CPU or GPU frame interpolation up to 120 FPS. Choose a target or match your display’s refresh rate. The default is CPU at 60 FPS. Select Original for 30 FPS gameplay.
+- Adjustable controller rumble for explosions, fishing, nearby secrets, and other game events
+- Redesigned Bomber’s Notebook with smoother scrolling, animated event cards, and a single-screen schedule
 - Song menu, song of double time, and give item menus accessible on one screen
 - File select and options on one screen
-- On-screen minimap (hold ZR and press SELECT to hide or show it)
+- Start opens the item menu. Click the left stick to show or hide the minimap with the default controls.
 - Project Restoration features (https://restoration.zora.re/)
 - New toggleable restoration features (classic saving, classic owl statue behavior, classic Song of Double Time, stop Bombers from running up to you)
   - Classic Saving allows saving at owl statues, but not feather statues. Saving returns to the title screen only when a save from a Song of Time reset already exists.
 - Redesigned HUD elements (smaller and wider textboxes, thicker magic bar) meant to emulate a console-like experience
-- HUD scaling, positioning, spacing, and visibility controls
+- HUD scaling, positioning, spacing, and visibility controls, with Game default, Nearest neighbor, and Linear filtering
+- HD text for dialogue, menus, counters, the clock, and day titles. Choose a resolution from 1× to 4× and whether custom textures take priority.
 - Difficulty options (damage multiplier, adjustable red potion, blue potion, and bottled fairy healing, no heart, rupee, fairy, or magic drops, disabled ammo pickups, rupee loss or moon crash on death, and 2×/3× purchase prices)
-- Widescreen, increased FOV, and slider to adjust camera distance
+- Widescreen and adjustable gameplay and cutscene field of view
 - References in text to the bottom screen and other 3DS specific features have been replaced with any new controls for a more console-like experience
 - Correct rupee sounds for HLE audio (for the first time through a 3DS emulator!)
 - Pause menu background image adapts to resolution (3DS/emulators default to 240p)
 - Correct bloom lighting at higher resolutions
 - Custom texture support
-- French and Spanish support with translations for custom button prompts and new dialogue
-- Many other minor changes in camera and HUD elements
+- English, French, and Spanish game languages, plus German and Italian with a European cartridge
+- Reworked free camera that recovers its gameplay distance after targeting, form changes, and first-person items
+- First-person mouse and right-stick aiming, adjustable stick response, and optional shoulder-button firing
 
 ## Screenshots
 
@@ -58,39 +63,57 @@ A custom fork of Azahar is used as the backing engine.
 
 ## Getting started
 
-1. Download the latest release corresponding to your platform
-2. Put Majora's Mask 3D (USA 1.1) in the same folder as the application
-3. Run the app. First launch silently checks the game and prepares its files automatically.
+You need a decrypted USA or European **Rev 1** Majora’s Mask 3D cartridge dump (`.3ds` or `.cci`) from a cartridge with v1.1 preinstalled. Project Restoration is included.
 
-**Press F1 to open settings and adjust camera zoom, HUD layout, controls, audio, graphics, restorations and difficulty.**
+**RecompLauncher**
 
+For Linux and Steam Deck, follow the standalone AppImage instructions below. On Windows and macOS, install DekUI from the launcher, select your dump in **Easy Setup**, then launch the game. Keep the dump at the selected location. The launcher stores saves and settings in `recompdata/user/` inside the DekUI installation. [DekUI on RecompLauncher](https://recomplauncher.com/game/mm3d-dekui)
+
+**Standalone**
+
+1. Download the package for your platform. On Windows and macOS, extract the entire ZIP into a writable folder. On Linux and Steam Deck, place the AppImage in a writable folder and make it executable. [Download DekUI](https://github.com/tgacquin/mm3d-dekui/releases/latest)
+2. Place exactly one supported game dump beside the file you launch.
+
+   | Platform | File to launch |
+   | --- | --- |
+   | Windows 10/11 x64 | `Dekui.exe` |
+   | macOS 13.4 or newer, Apple Silicon | `Dekui.app` |
+   | Linux x86-64 / Steam Deck | The AppImage |
+
+3. Open the application. First launch checks the dump and prepares the game files automatically. On Linux, setup requires Python 3.9 or newer.
+
+Press **F1** in game to open settings, including controls, graphics, and Restoration options (**Fn–F1** on Macs using media keys). [Installation and settings](resources/mm3d/release-docs/INSTALL.md)
 
 ## Updating
 
-1. Close DekUI and back up your entire `user` folder.
-2. Extract the complete new release into a separate writable folder.
-3. Copy your existing `user` folder and game file beside the new application.
-4. Launch the new version.
+- **Linux / Steam Deck standalone.** Close DekUI, back up `user/`, and place the new AppImage beside your existing game and `user/` folder. Make it executable and launch it. For a previous extracted Linux release, use the folder that contains `AppRun` and `user/`. If switching from RecompLauncher, copy its `recompdata/user/` folder beside the AppImage as `user/` and use the same region’s game dump.
+- **Windows / macOS standalone.** Close DekUI and back up the entire `user/` folder beside the old application. Put the new release in a separate writable folder, copy your old `user/` folder and game dump beside the new application, then launch it.
+- **RecompLauncher.** Update DekUI through the launcher. If you’re moving from standalone 1.1.0, transfer your save archive and any HD pictographs into the launcher installation. [Save transfer instructions](resources/mm3d/release-docs/INSTALL.md#bring-your-110-saves-into-recomplauncher)
 
-Saves, HUD settings, graphics preferences, custom textures, and unrelated mods are preserved. On first launch, recognized older menu layouts update automatically with backups; customized layouts are kept.
+**Use the USA Rev 1 dump to continue a 1.1.0 save.** The European version uses a separate save archive.
 
-If the upgrade fails or is interrupted, the game will not open; relaunch to retry. Resource backups are retained under `user/setup/resource-upgrade-backup-*` after success, or `user/setup/resource-upgrade-pending/backup` while an upgrade is pending. Do not delete your `user` folder or these backups to troubleshoot.
+On upgrade from 1.1.0, DekUI applies the new HUD and menu layouts once, including positions, sizes, visibility, and filtering. Graphics settings, controls and bindings, difficulty, and Restoration preferences carry over. Other presentation settings and volume return to their release defaults. Save slots, classic checkpoints, HD pictographs, and texture packs are preserved when you update your existing installation.
 
 ## Troubleshooting
 
-#### On Mac, it doesn't detect my .3ds or .cci file even though they're beside the app
-Try this:
+#### RecompLauncher closes with an exit code
 
-1. Close DekUI and open Terminal.
-2. Type xattr -dr com.apple.quarantine , including the trailing space.
-3. Drag Dekui.app into Terminal, then press Return.
-4. Reopen DekUI.
+Check the last lines of `recompdata/user/log/azahar_log.txt` in the DekUI installation. Launching standalone can also help narrow down the cause.
 
-Dragging it into the terminal will give the full path of it. It should work from there on out.
+#### On macOS, DekUI cannot find the game beside the app
 
-#### I get an error saying the main partition is encrypted despite having the right version of the game
+Quit DekUI, move the entire extracted `dekui` folder to a writable location such as Documents using Finder, and reopen it. If macOS blocks the app, choose **System Settings → Privacy & Security → Open Anyway**.
 
-Please use another legally acquired file of the same USA Version 1.1 .cci or .3ds. Some don't work for some reason.
+#### Setup says the main partition is encrypted
+
+Setup requires a decrypted Rev 1 cartridge dump. Renaming the file or changing its extension does not decrypt it.
+
+#### The audio is very stuttery and distorted with CPU interpolation on
+
+CPU interpolation is expensive due to relying on hardware shaders (done to prevent stuttering and hitching).
+
+If this happens, please use GPU interpolation which is much less demanding, but expect hitches as the game builds its shader cache. These should go away after ~2 hours of playing.
+
 
 ## Reporting issues
 

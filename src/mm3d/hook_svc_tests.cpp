@@ -50,6 +50,15 @@
 #include "mm3d/tatl_reminders.h"
 #include "mm3d/vegetation_draw_distance.h"
 #include "mm3d/visibility_depth.h"
+#include "mm3d/camera_distance.h"
+#include "mm3d/camera_response.h"
+#include "mm3d/first_person_aim.h"
+#include "mm3d/native_menu_rate.h"
+#include "mm3d/pause_texture_upload.h"
+#include "mm3d/player_hud.h"
+#include "mm3d/shop_cursor.h"
+#include "mm3d/show_pictograph.h"
+#include "mm3d/target_recenter.h"
 
 namespace {
 struct Range {
@@ -60,30 +69,45 @@ struct Range {
 
 int main() {
     using namespace MM3D;
+    // In CallSVC order. Counts mirror each dispatch condition, including the
+    // inclusive (<=) ranges of ShopCursor, ScheduleRows, NativeInventory and
+    // DungeonMap markers.
     const std::vector<Range> ranges{
+        {"NativeMenuRate", NativeMenuRate::FirstSVC, std::uint32_t(NativeMenuRate::Sites.size())},
+        {"PlayerHud::ActionOpacityA", PlayerHud::ActionOpacityASVC, 1},
+        {"PlayerHud::ActionOpacityB", PlayerHud::ActionOpacityBSVC, 1},
+        {"PlayerHud::RupeeWallet", PlayerHud::RupeeWalletSVC, 1},
+        {"PlayerHud::CarrotVisibility", PlayerHud::CarrotVisibilitySVC, 1},
+        {"PlayerHud::FadeStep", PlayerHud::FadeStepSVC, 1},
+        {"ShowPictograph::PhotoStep", ShowPictograph::PhotoStepSVC, 1},
         {"VisibilityDepth", VisibilityDepth::FirstSVC, 2},
         {"ScreenShrink::Guard", ScreenShrink::GuardSVC, 1},
         {"ScreenShrink", ScreenShrink::SVC, 1},
         {"ClassicSaving", ClassicSaving::FirstSVC, std::uint32_t(ClassicSaving::Sites.size())},
+        {"ShopCursor", ShopCursor::FirstSVC, 10},
         {"StickControls::Pad", StickControls::PadSVC, 1},
         {"StickControls::Map", StickControls::MapSVC, 1},
+        {"StickControls::Fire", StickControls::FireSVC, 1},
         {"MinimapShortcut", MinimapShortcut::SVC, 1},
-        {"BottleHealing", BottleHealing::FirstSVC, 3},
+        {"BottleHealing", BottleHealing::FirstSVC, std::uint32_t(BottleHealing::PCs.size())},
         {"DeathPenalties", DeathPenalties::FirstSVC, 2},
         {"DeathPenalties::SceneSound", DeathPenalties::SceneSoundSVC, 1},
         {"FastTime", FastTime::FirstSVC, std::uint32_t(FastTime::Hooks.size())},
         {"Difficulty::Spawn", Difficulty::SpawnSVC, 1},
-        {"VegetationDrawDistance", VegetationDrawDistance::FirstSVC,
-         std::uint32_t(VegetationDrawDistance::Hooks.size())},
+        {"VegetationDrawDistance", VegetationDrawDistance::FirstSVC, std::uint32_t(VegetationDrawDistance::Hooks.size())},
         {"PropDrawDistance", PropDrawDistance::FirstSVC, std::uint32_t(PropDrawDistance::Hooks.size())},
         {"ActorDrawDistance", ActorDrawDistance::SVC, 1},
         {"Difficulty::Defense", Difficulty::DefenseSVC, 1},
         {"Difficulty", Difficulty::SVC, 1},
         {"NativeStartup", NativeStartup::FirstSVC, 2},
         {"ItemPreview", ItemPreview::FirstSVC, std::uint32_t(ItemPreview::PCs.size())},
-        {"ScheduleRows", ScheduleRows::FirstSVC, 2},
+        {"ScheduleRows", ScheduleRows::FirstSVC, 3},
+        {"NotebookRows::RefreshPage", NotebookRows::RefreshPageSVC, 1},
+        {"NotebookRows::CloseStart", NotebookRows::CloseStartSVC, 1},
         {"NotebookRows::Sync", NotebookRows::SyncSVC, 1},
         {"NotebookRows", NotebookRows::FirstSVC, 2},
+        {"NotebookRows::BindEnd", NotebookRows::BindEndSVC, 1},
+        {"NotebookRows::Mark", NotebookRows::MarkSVC, 1},
         {"NativeNotebook::MapInput", NativeNotebook::MapInputSVC, 1},
         {"NativeNotebook (0xffffd3)", 0xffffd3, 1},
         {"NativeNotebook", NativeNotebook::SVC, 1},
@@ -95,6 +119,11 @@ int main() {
         {"TatlReminders", TatlReminders::SVC, 1},
         {"Music", Music::SVC, 1},
         {"MenuSound", MenuSound::SVC, 1},
+        {"MenuSound::Update", MenuSound::UpdateSVC, 1},
+        {"MenuSound::Inventory", MenuSound::InventorySVC, 1},
+        {"MenuSound::Start", MenuSound::StartSVC, 1},
+        {"MenuSound::Text", MenuSound::TextSVC, 1},
+        {"MenuSound::CloseVoice", MenuSound::CloseVoiceSVC, 1},
         {"ClassicDoubleTime", ClassicDoubleTime::FirstSVC, std::uint32_t(ClassicDoubleTime::Sites.size())},
         {"Prices", Prices::FirstSVC, std::uint32_t(Prices::Sites.size())},
         {"SingleScreenText", SingleScreenText::SVC, 1},
@@ -103,17 +132,32 @@ int main() {
         {"MenuPageSwitch", MenuPageSwitch::FirstSVC, std::uint32_t(MenuPageSwitch::PCs.size())},
         {"InventoryNavigation", InventoryNavigation::FirstSVC, 3},
         {"NativeItemPresent::Intro", NativeItemPresent::IntroSVC, 1},
-        {"PhotoCapture", PhotoCapture::FirstSVC, 4},
+        {"PhotoCapture", PhotoCapture::FirstSVC, std::uint32_t(PhotoCapture::PCs.size())},
+        {"PauseTextureUpload", PauseTextureUpload::SVC, 1},
         {"PauseCapture", PauseCapture::FirstSVC, 3},
-        {"NativeInventory", NativeInventory::FirstSVC, 4},
+        {"NativeInventory", NativeInventory::FirstSVC, std::uint32_t(NativeInventory::GearOpeningCursorSVC-NativeInventory::FirstSVC+1)},
+        {"DialogueScale::GlyphSnap", DialogueScale::GlyphSnapSVC, 1},
+        {"DialogueScale::PromptSprite", DialogueScale::PromptSpriteSVC, 1},
+        {"DialogueScale::NextPage", DialogueScale::NextPageSVC, 1},
+        {"DialogueScale::Advance", DialogueScale::AdvanceSVC, 1},
         {"DialogueScale::Before", DialogueScale::BeforeSVC, 1},
         {"DialogueScale::After", DialogueScale::AfterSVC, 1},
+        {"DungeonMap::Detail", DungeonMap::DetailSVC, std::uint32_t(DungeonMap::DetailSites.size())},
+        {"DungeonMap::Marker", DungeonMap::MarkerSVC, std::uint32_t(DungeonMap::MarkerSites.size()+1)},
         {"DungeonMap", DungeonMap::FirstSVC, std::uint32_t(DungeonMap::PCs.size())},
         {"OptionsMenu::Draw", OptionsMenu::DrawSVC, 1},
         {"OptionsMenu::Select", OptionsMenu::SelectSVC, 1},
         {"NativeMinimap::Before", NativeMinimap::BeforeSVC, 1},
         {"NativeMinimap::After", NativeMinimap::AfterSVC, 1},
         {"SongEffect", SongEffect::FirstSVC, std::uint32_t(SongEffect::Loads.size())},
+        {"TargetRecenter", TargetRecenter::SVC, 1},
+        {"FirstPersonAim", FirstPersonAim::FirstSVC, std::uint32_t(FirstPersonAim::Sites.size())},
+        {"CameraResponse", CameraResponse::SVC, 1},
+        {"CameraDistance", CameraDistance::FirstSVC, 2},
+        {"CameraDistance::Query", CameraDistance::QuerySVC, 1},
+        {"CameraDistance::Result", CameraDistance::ResultSVC, 1},
+        {"FormCamera::Normal1", FormCamera::Normal1SVC, 1},
+        {"FormCamera::Normal3", FormCamera::Normal3SVC, 1},
         {"FormCamera::Entry", FormCamera::EntrySVC, 1},
         {"FormCamera::Radius", FormCamera::RadiusSVC, 1},
         {"FormCamera::Lock", FormCamera::LockSVC, 1},
